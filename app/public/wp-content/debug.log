@@ -1,0 +1,1 @@
+[09-Jun-2026 22:35:09 UTC] PHP Parse error:  syntax error, unexpected identifier "register_activation_hook" in C:\Users\USER\Local Sites\re-verify-dev\app\public\wp-content\plugins\re-verify\re-verify.php on line 112
