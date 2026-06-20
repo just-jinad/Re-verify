@@ -99,9 +99,45 @@ add_action( 'admin_enqueue_scripts', function( $hook ) {
 });
 add_action( 'admin_enqueue_scripts',  [ 'RE_Verify_Admin_Menu', 'enqueue_assets' ] );
 
+// ============================================================
+// AUTOMATIC DATABASE UPGRADES
+// Runs on plugins_loaded to check if the schema needs an upgrade.
+// This ensures that if the plugin is updated via Git or file copy
+// without manual reactivation, the tables are upgraded automatically.
+// ============================================================
+add_action( 'plugins_loaded', function() {
+	$installed_version = get_option( 're_verify_db_version' );
+	if ( version_compare( $installed_version, RE_VERIFY_VERSION, '<' ) ) {
+		RE_Verify_DB_Handler::create_tables();
+	}
+} );
+
 // Additional classes will be required here as we build each phase:
 // require_once RE_VERIFY_PATH . 'includes/class-code-verifier.php';
 // require_once RE_VERIFY_PATH . 'admin/class-admin-menu.php';
+
+// ============================================================
+// FRONTEND / PUBLIC VERIFIER BOOTSTRAP
+// Only loaded when request is on the frontend (non-admin).
+// ============================================================
+if ( ! is_admin() ) {
+	require_once RE_VERIFY_PATH . 'public/class-honeypot.php';
+	require_once RE_VERIFY_PATH . 'public/class-public-verifier.php';
+
+	RE_Verify_Public_Verifier::init();
+
+	add_action(
+		'wp_enqueue_scripts',
+		function () {
+			wp_register_style(
+				're-verify-public',
+				RE_VERIFY_URL . 'assets/css/public.css',
+				array( 'dashicons' ), // Enforce loading of Dashicons on frontend for icons
+				RE_VERIFY_VERSION
+			);
+		}
+	);
+}
 // ============================================================
 // ACTIVATION HOOK
 // WordPress fires this exactly once when admin clicks "Activate".

@@ -130,6 +130,18 @@ class RE_Verify_Event_Logger {
             return false;
         }
 
+        // Validate source against whitelist.
+        $source = $data['source'] ?? 'admin';
+        if ( ! in_array( $source, array( 'admin', 'public' ), true ) ) {
+            if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+                trigger_error(
+                    sprintf( 'RE:Verify — invalid event source "%s" passed to Event_Logger::log()', $source ),
+                    E_USER_WARNING
+                );
+            }
+            return false;
+        }
+
         return RE_Verify_DB_Handler::log_event( $data );
     }
 
@@ -159,13 +171,19 @@ class RE_Verify_Event_Logger {
         $per_page = max( 1, min( 100, (int) ( $args['per_page'] ?? 25 ) ) );
         $page     = max( 1, (int) ( $args['page'] ?? 1 ) );
         $outcome  = $args['outcome'] ?? '';
+        $source   = $args['source'] ?? '';
 
         // Sanitise outcome filter — only allow known values.
         if ( $outcome && ! in_array( $outcome, self::valid_outcomes(), true ) ) {
             $outcome = '';
         }
 
-        $result = RE_Verify_DB_Handler::get_events( $per_page, $page, $outcome );
+        // Sanitise source filter — only allow known values.
+        if ( $source && ! in_array( $source, array( 'admin', 'public' ), true ) ) {
+            $source = '';
+        }
+
+        $result = RE_Verify_DB_Handler::get_events( $per_page, $page, $outcome, $source );
 
         $total_pages = $per_page > 0 ? (int) ceil( $result['total'] / $per_page ) : 0;
 

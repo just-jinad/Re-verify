@@ -38,12 +38,14 @@ if ( ! current_user_can( RE_VERIFY_CAP ) ) {
 
 $current_page = isset( $_GET['paged'] ) ? max( 1, (int) $_GET['paged'] ) : 1;
 $outcome_filter = isset( $_GET['outcome'] ) ? sanitize_text_field( wp_unslash( $_GET['outcome'] ) ) : '';
+$source_filter  = isset( $_GET['source'] ) ? sanitize_text_field( wp_unslash( $_GET['source'] ) ) : '';
 $per_page = 25;
 
 $log = RE_Verify_Event_Logger::get_log( array(
     'per_page' => $per_page,
     'page'     => $current_page,
     'outcome'  => $outcome_filter,
+    'source'   => $source_filter,
 ) );
 
 $labels = RE_Verify_Event_Logger::outcome_labels();
@@ -80,11 +82,18 @@ $base_url = admin_url( 'admin.php?page=re-verify-logs' );
                 <?php endforeach; ?>
             </select>
 
+            <label for="source-filter" class="re-verify-filter-label" style="margin-left: 15px;">Filter by source:</label>
+            <select name="source" id="source-filter" class="re-verify-select re-verify-select--small" onchange="this.form.submit()">
+                <option value="">All sources</option>
+                <option value="admin" <?php selected( $source_filter, 'admin' ); ?>>Admin</option>
+                <option value="public" <?php selected( $source_filter, 'public' ); ?>>Public</option>
+            </select>
+
             <noscript><button type="submit" class="button">Filter</button></noscript>
 
-            <?php if ( $outcome_filter ) : ?>
-                <a href="<?php echo esc_url( $base_url ); ?>" class="re-verify-clear-filter">
-                    Clear filter
+            <?php if ( $outcome_filter || $source_filter ) : ?>
+                <a href="<?php echo esc_url( $base_url ); ?>" class="re-verify-clear-filter" style="margin-left: 10px;">
+                    Clear filters
                 </a>
             <?php endif; ?>
         </form>
@@ -121,6 +130,7 @@ $base_url = admin_url( 'admin.php?page=re-verify-logs' );
                 <tr>
                     <th class="re-col-time">Time (UTC)</th>
                     <th class="re-col-outcome">Outcome</th>
+                    <th class="re-col-source" style="width: 100px;">Source</th>
                     <th class="re-col-code">Code</th>
                     <th class="re-col-branch">Branch / Type</th>
                     <th class="re-col-user">Performed By</th>
@@ -128,15 +138,16 @@ $base_url = admin_url( 'admin.php?page=re-verify-logs' );
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ( $log['rows'] as $event ) :
+                 <?php foreach ( $log['rows'] as $event ) :
                     $outcome      = $event->outcome;
                     $style_suffix = $styles[ $outcome ] ?? 'muted';
                     $label        = $labels[ $outcome ] ?? ucfirst( str_replace( '_', ' ', $outcome ) );
+                    $event_source = $event->source ?? 'admin';
 
                     $verified_dt = new DateTime( $event->verified_at, new DateTimeZone( 'UTC' ) );
 
-                    $verifier = get_userdata( (int) $event->verified_by );
-                    $verifier_name = $verifier ? $verifier->display_name : sprintf( 'User #%d', $event->verified_by );
+                    $verifier = (int) $event->verified_by > 0 ? get_userdata( (int) $event->verified_by ) : null;
+                    $verifier_name = $verifier ? $verifier->display_name : ( 'public' === $event_source ? 'Public Visitor' : sprintf( 'User #%d', $event->verified_by ) );
                 ?>
                     <tr>
                         <td class="re-col-time">
@@ -145,6 +156,11 @@ $base_url = admin_url( 'admin.php?page=re-verify-logs' );
                         <td class="re-col-outcome">
                             <span class="re-verify-outcome re-verify-outcome--<?php echo esc_attr( $style_suffix ); ?>">
                                 <?php echo esc_html( $label ); ?>
+                            </span>
+                        </td>
+                        <td class="re-col-source">
+                            <span class="re-verify-source re-verify-source--<?php echo esc_attr( $event_source ); ?>">
+                                <?php echo esc_html( ucfirst( $event_source ) ); ?>
                             </span>
                         </td>
                         <td class="re-col-code">
@@ -181,6 +197,9 @@ $base_url = admin_url( 'admin.php?page=re-verify-logs' );
                 $query_args = array( 'page' => 're-verify-logs' );
                 if ( $outcome_filter ) {
                     $query_args['outcome'] = $outcome_filter;
+                }
+                if ( $source_filter ) {
+                    $query_args['source'] = $source_filter;
                 }
 
                 // Previous link.

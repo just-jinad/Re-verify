@@ -477,53 +477,54 @@ class RE_Verify_DB_Handler {
 	 *                         before it reaches here.
 	 * @return array { rows: object[], total: int }
 	 */
-	public static function get_events( int $per_page = 25, int $page = 1, string $outcome = '' ): array {
+	public static function get_events( int $per_page = 25, int $page = 1, string $outcome = '', string $source = '' ): array {
 		global $wpdb;
 
 		$offset     = ( $page - 1 ) * $per_page;
 		$codes_tbl  = self::codes_table();
 		$events_tbl = self::events_table();
 
-		// Build the WHERE clause conditionally.
-		// We use $wpdb->prepare on the full query in both branches —
-		// never concatenate raw user input directly into SQL.
-		if ( '' !== $outcome ) {
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT e.*, c.branch, c.doc_type, c.issued_at,
-					        SUBSTRING(c.code_hash, 1, 12) AS code_hash_preview
-					 FROM `{$events_tbl}` e
-					 LEFT JOIN `{$codes_tbl}` c ON e.code_id = c.id
-					 WHERE e.outcome = %s
-					 ORDER BY e.verified_at DESC
-					 LIMIT %d OFFSET %d",
-					$outcome,
-					$per_page,
-					$offset
-				)
-			);
+		$where_parts    = array();
+		$prepare_values = array();
 
+		if ( '' !== $outcome ) {
+			$where_parts[]    = 'e.outcome = %s';
+			$prepare_values[] = $outcome;
+		}
+
+		if ( '' !== $source ) {
+			$where_parts[]    = 'e.source = %s';
+			$prepare_values[] = $source;
+		}
+
+		$where_clause = '';
+		if ( ! empty( $where_parts ) ) {
+			$where_clause = 'WHERE ' . implode( ' AND ', $where_parts );
+		}
+
+		$query = "SELECT e.*, c.branch, c.doc_type, c.issued_at,
+		                 SUBSTRING(c.code_hash, 1, 12) AS code_hash_preview
+		          FROM `{$events_tbl}` e
+		          LEFT JOIN `{$codes_tbl}` c ON e.code_id = c.id
+		          {$where_clause}
+		          ORDER BY e.verified_at DESC
+		          LIMIT %d OFFSET %d";
+
+		$rows_values = $prepare_values;
+		$rows_values[] = $per_page;
+		$rows_values[] = $offset;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare( $query, ...$rows_values )
+		);
+
+		$total_query = "SELECT COUNT(*) FROM `{$events_tbl}` e {$where_clause}";
+		if ( ! empty( $prepare_values ) ) {
 			$total = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$events_tbl}` WHERE outcome = %s",
-					$outcome
-				)
+				$wpdb->prepare( $total_query, ...$prepare_values )
 			);
 		} else {
-			$rows = $wpdb->get_results(
-				$wpdb->prepare(
-					"SELECT e.*, c.branch, c.doc_type, c.issued_at,
-					        SUBSTRING(c.code_hash, 1, 12) AS code_hash_preview
-					 FROM `{$events_tbl}` e
-					 LEFT JOIN `{$codes_tbl}` c ON e.code_id = c.id
-					 ORDER BY e.verified_at DESC
-					 LIMIT %d OFFSET %d",
-					$per_page,
-					$offset
-				)
-			);
-
-			$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$events_tbl}`" );
+			$total = (int) $wpdb->get_var( $total_query );
 		}
 
 		return array(
