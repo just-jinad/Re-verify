@@ -46,7 +46,7 @@ class RE_Verify_Public_Verifier {
 		$ip = RE_Verify_Rate_Limiter::get_client_ip();
 
 		// Handle POST submissions.
-		if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_public_submit'] ) ) {
+		    if ( $_SERVER['REQUEST_METHOD'] === 'POST' && ! empty( $_POST['re_verify_public_nonce'] ) ) {
 
 			// 1. Check public rate limit.
 			if ( self::is_rate_limited( $ip ) ) {
@@ -132,15 +132,9 @@ class RE_Verify_Public_Verifier {
 						// E. Valid code.
 						else {
 							// Determine if code is flagged (explicitly in DB or old/stale).
-							$flagged = (int) $code_row->flagged === 1;
-							if ( ! $flagged ) {
-								$issued_time = strtotime( $code_row->issued_at );
-								$now         = current_time( 'timestamp', true );
-								$days_old    = ( $now - $issued_time ) / DAY_IN_SECONDS;
-								if ( $days_old > RE_VERIFY_FLAG_DAYS ) {
-									$flagged = true;
-								}
-							}
+							$threshold = (int) RE_VERIFY_FLAG_AFTER_DAYS;
+							$is_stale  = $threshold > 0 && ( time() - strtotime( $code_row->issued_at . ' UTC' ) ) > ( $threshold * DAY_IN_SECONDS );
+							$flagged   = $threshold > 0 && ( (int) $code_row->flagged === 1 || $is_stale );
 
 							// Reset public rate limit attempts upon successful verification.
 							self::clear_failures( $ip );

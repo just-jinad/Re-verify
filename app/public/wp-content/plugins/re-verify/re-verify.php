@@ -43,7 +43,9 @@ define( 'RE_VERIFY_CAP', 're_verify_codes' );
 define( 'RE_VERIFY_MAX_DELEGATES', 2 );
 
 /** Number of days before a verification is flagged as late */
-define( 'RE_VERIFY_FLAG_DAYS', 95 );
+if ( ! defined( 'RE_VERIFY_FLAG_AFTER_DAYS' ) ) {
+	define( 'RE_VERIFY_FLAG_AFTER_DAYS', 0 );
+}
 
 /** Rate limiter: max failed verification attempts before lockout */
 define( 'RE_VERIFY_MAX_ATTEMPTS', 5 );
@@ -118,26 +120,30 @@ add_action( 'plugins_loaded', function() {
 
 // ============================================================
 // FRONTEND / PUBLIC VERIFIER BOOTSTRAP
-// Only loaded when request is on the frontend (non-admin).
+// Always register — cheap, no side effects, no reason to gate.
 // ============================================================
-if ( ! is_admin() ) {
-	require_once RE_VERIFY_PATH . 'public/class-honeypot.php';
-	require_once RE_VERIFY_PATH . 'public/class-public-verifier.php';
+require_once RE_VERIFY_PATH . 'public/class-honeypot.php';
+require_once RE_VERIFY_PATH . 'public/class-public-verifier.php';
 
-	RE_Verify_Public_Verifier::init();
+RE_Verify_Public_Verifier::init();
 
-	add_action(
-		'wp_enqueue_scripts',
-		function () {
-			wp_register_style(
-				're-verify-public',
-				RE_VERIFY_URL . 'assets/css/public.css',
-				array( 'dashicons' ), // Enforce loading of Dashicons on frontend for icons
-				RE_VERIFY_VERSION
-			);
-		}
-	);
-}
+// Only gate the actual frontend-only cost: asset enqueueing.
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		$public_css_path = RE_VERIFY_PATH . 'assets/css/public.css';
+		$public_css_ver  = file_exists( $public_css_path ) ? (string) filemtime( $public_css_path ) : RE_VERIFY_VERSION;
+
+		wp_register_style(
+			're-verify-public',
+			RE_VERIFY_URL . 'assets/css/public.css',
+			array( 'dashicons' ), // Enforce loading of Dashicons on frontend for icons
+			$public_css_ver
+		);
+		wp_enqueue_style( 're-verify-public' );
+	}
+);
+
 // ============================================================
 // ACTIVATION HOOK
 // WordPress fires this exactly once when admin clicks "Activate".

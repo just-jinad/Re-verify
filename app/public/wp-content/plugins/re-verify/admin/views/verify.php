@@ -62,12 +62,13 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 		);
 
 		// Log the blocked attempt to the events table.
-		RE_Verify_DB_Handler::log_event( array(
+		RE_Verify_Event_Logger::log( array(
 			'code_id'     => null,
 			'verified_by' => $current_user_id,
-			'outcome'     => 'rate_limited',
+			'outcome'     => RE_Verify_Event_Logger::OUTCOME_RATE_LIMITED,
 			'input_hash'  => hash( 'sha256', sanitize_text_field( $_POST['re_verify_code'] ?? '' ) ),
 			'ip_address'  => $client_ip,
+			'source'      => 'admin',
 		) );
 	}
 
@@ -93,12 +94,13 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 				// Record failure — format errors count toward lockout.
 				RE_Verify_Rate_Limiter::record_failure( $current_user_id, $client_ip );
 
-				RE_Verify_DB_Handler::log_event( array(
+				RE_Verify_Event_Logger::log( array(
 					'code_id'     => null,
 					'verified_by' => $current_user_id,
-					'outcome'     => 'invalid_format',
+					'outcome'     => RE_Verify_Event_Logger::OUTCOME_INVALID_FORMAT,
 					'input_hash'  => $input_sha256,
 					'ip_address'  => $client_ip,
+					'source'      => 'admin',
 				) );
 
 				$result = array(
@@ -119,12 +121,13 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 					// Hash not found — code is not in the system.
 					RE_Verify_Rate_Limiter::record_failure( $current_user_id, $client_ip );
 
-					RE_Verify_DB_Handler::log_event( array(
+					RE_Verify_Event_Logger::log( array(
 						'code_id'     => null,
 						'verified_by' => $current_user_id,
-						'outcome'     => 'invalid_hash',
+						'outcome'     => RE_Verify_Event_Logger::OUTCOME_INVALID_HASH,
 						'input_hash'  => $input_sha256,
 						'ip_address'  => $client_ip,
+						'source'      => 'admin',
 					) );
 
 					$result = array(
@@ -138,12 +141,13 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 				elseif ( (int) $code_row->revoked === 1 ) {
 					RE_Verify_Rate_Limiter::record_failure( $current_user_id, $client_ip );
 
-					RE_Verify_DB_Handler::log_event( array(
+					RE_Verify_Event_Logger::log( array(
 						'code_id'     => (int) $code_row->id,
 						'verified_by' => $current_user_id,
-						'outcome'     => 'revoked',
+						'outcome'     => RE_Verify_Event_Logger::OUTCOME_REVOKED,
 						'input_hash'  => $input_sha256,
 						'ip_address'  => $client_ip,
+						'source'      => 'admin',
 					) );
 
 					$result = array(
@@ -159,7 +163,8 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 					$issued_at    = new DateTime( $code_row->issued_at, new DateTimeZone( 'UTC' ) );
 					$now          = new DateTime( 'now', new DateTimeZone( 'UTC' ) );
 					$age_days     = (int) $issued_at->diff( $now )->days;
-					$is_flagged   = $age_days > RE_VERIFY_FLAG_DAYS;
+					$threshold    = (int) RE_VERIFY_FLAG_AFTER_DAYS;
+					$is_flagged   = $threshold > 0 && $age_days > $threshold;
 
 					// Record the successful verification in codes table.
 					RE_Verify_DB_Handler::record_verification(
@@ -171,12 +176,13 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 					// Determine outcome string for event log.
 					$outcome = $is_flagged ? 'flagged' : 'authentic';
 
-					RE_Verify_DB_Handler::log_event( array(
+					RE_Verify_Event_Logger::log( array(
 						'code_id'     => (int) $code_row->id,
 						'verified_by' => $current_user_id,
 						'outcome'     => $outcome,
 						'input_hash'  => $input_sha256,
 						'ip_address'  => $client_ip,
+						'source'      => 'admin',
 					) );
 
 					// On success, clear rate limit counters.
@@ -194,7 +200,7 @@ if ( $_SERVER['REQUEST_METHOD'] === 'POST' && isset( $_POST['re_verify_submit'] 
 							? sprintf(
 								'Document is authentic but was issued %d days ago (over the %d-day threshold). Investigate if unexpected.',
 								$age_days,
-								RE_VERIFY_FLAG_DAYS
+								$threshold
 							)
 							: 'Document is AUTHENTIC. Code verified successfully.',
 					);

@@ -146,7 +146,7 @@ $base_url = admin_url( 'admin.php?page=re-verify-revocation' );
     <?php endif; ?>
 
     <p class="re-verify-card__intro" style="margin-bottom:16px;">
-        Codes verified more than <?php echo (int) RE_VERIFY_FLAG_DAYS; ?> days after issuance are
+        Codes verified more than <?php echo (int) RE_VERIFY_FLAG_AFTER_DAYS; ?> days after issuance are
         automatically flagged for review. Revocation is permanent and immediately invalidates a code.
         Unflagging requires a written justification, which is permanently recorded.
     </p>
@@ -184,7 +184,7 @@ $base_url = admin_url( 'admin.php?page=re-verify-revocation' );
             <p style="color:#6b7280; text-align:center; margin: 24px 0;">
                 <?php if ( $current_filter === 'flagged' ) : ?>
                     No codes currently require review. Codes appear here when verified more than
-                    <?php echo (int) RE_VERIFY_FLAG_DAYS; ?> days after issuance.
+                    <?php echo (int) RE_VERIFY_FLAG_AFTER_DAYS; ?> days after issuance.
                 <?php elseif ( $current_filter === 'revoked' ) : ?>
                     No codes have been revoked.
                 <?php else : ?>
@@ -303,7 +303,7 @@ $base_url = admin_url( 'admin.php?page=re-verify-revocation' );
                                         <h3>Unflag Code #<?php echo (int) $code->id; ?></h3>
                                         <p>
                                             This code was flagged because it was verified more than
-                                            <?php echo (int) RE_VERIFY_FLAG_DAYS; ?> days after issuance.
+                                            <?php echo (int) RE_VERIFY_FLAG_AFTER_DAYS; ?> days after issuance.
                                             Provide a reason for clearing this flag — this note is
                                             permanently recorded.
                                         </p>

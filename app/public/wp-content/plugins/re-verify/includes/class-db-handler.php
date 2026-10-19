@@ -223,7 +223,7 @@ class RE_Verify_DB_Handler {
 	 *
 	 * @param int    $code_id     The codes table row ID.
 	 * @param int    $verified_by WP user ID of the staff member verifying.
-	 * @param bool   $flag        Whether to set flagged = 1 (95-day rule triggered).
+	 * @param bool   $flag        Whether to set flagged = 1 (configured threshold rule triggered).
 	 * @return bool
 	 */
 	public static function record_verification( int $code_id, int $verified_by, bool $flag = false ): bool {
@@ -256,7 +256,7 @@ class RE_Verify_DB_Handler {
 			$update_format[]                  = '%s';
 		}
 
-		// Set flagged if the 95-day threshold was crossed.
+		// Set flagged when the configured threshold was crossed.
 		if ( $flag ) {
 			$update_data['flagged'] = 1;
 			$update_format[]        = '%d';

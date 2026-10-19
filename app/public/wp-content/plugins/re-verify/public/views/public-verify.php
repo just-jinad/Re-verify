@@ -12,9 +12,6 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-
-// Ensure style is enqueued.
-wp_enqueue_style( 're-verify-public' );
 ?>
 
 <div class="re-verify-public-container">
@@ -62,10 +59,46 @@ wp_enqueue_style( 're-verify-public' );
 						<p class="re-verify-public-field-desc">Enter the full code as printed or stamped on the document.</p>
 					</div>
 
-					<button type="submit" name="re_verify_public_submit" class="re-verify-public-btn">
+					<button
+						type="submit"
+						name="re_verify_public_submit"
+						class="re-verify-public-btn"
+						data-default-text="Verify Document"
+						data-loading-text="Verifying..."
+					>
 						Verify Document
 					</button>
 				</form>
+
+				<script>
+					(function () {
+						var form = document.querySelector('.re-verify-public-form');
+						if (!form) {
+							return;
+						}
+
+						form.addEventListener('submit', function () {
+    var button = form.querySelector('.re-verify-public-btn[name="re_verify_public_submit"]');
+    if (!button || button.disabled) {
+        return;
+    }
+
+    var loadingText = button.getAttribute('data-loading-text') || 'Verifying...';
+
+    // Defer disabling to the next tick — lets the browser finish
+    // constructing the form data set (which happens synchronously
+    // right after this handler returns) before we pull the button
+    // out of the serialized fields.
+    setTimeout(function () {
+        button.disabled = true;
+        button.classList.add('is-loading');
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('aria-busy', 'true');
+        button.textContent = loadingText;
+    }, 0);
+});
+					})();
+				</script>
 
 			<!-- State 2: Authentic (Success Result) -->
 			<?php elseif ( 'authentic' === $state && $payload ) : ?>
