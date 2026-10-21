@@ -39,7 +39,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</div>
 				<?php endif; ?>
 
-				<form method="post" action="" class="re-verify-public-form">
+				<form method="post" action="#re-verify-result" class="re-verify-public-form">
 					<?php wp_nonce_field( 're_verify_public_check', 're_verify_public_nonce' ); ?>
 					<?php echo RE_Verify_Honeypot::render_fields(); ?>
 
@@ -102,7 +102,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<!-- State 2: Authentic (Success Result) -->
 			<?php elseif ( 'authentic' === $state && $payload ) : ?>
-				<div class="re-verify-public-result-state re-verify-public-result-state--authentic">
+				<div id="re-verify-result" class="re-verify-public-result-state re-verify-public-result-state--authentic">
 					<div class="re-verify-public-badge re-verify-public-badge--success">
 						<span class="dashicons dashicons-yes-alt"></span>
 						<span>Authentic Document</span>
@@ -133,7 +133,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<!-- State 3: Flagged (Late/Stale Warning) -->
 			<?php elseif ( 'flagged' === $state && $payload ) : ?>
-				<div class="re-verify-public-result-state re-verify-public-result-state--flagged">
+				<div id="re-verify-result" class="re-verify-public-result-state re-verify-public-result-state--flagged">
 					<div class="re-verify-public-badge re-verify-public-badge--warning">
 						<span class="dashicons dashicons-info"></span>
 						<span>Verification Warning</span>
@@ -169,7 +169,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<!-- State 4: Invalid (Not Found / Bad Checksum / Revoked) -->
 			<?php elseif ( 'invalid' === $state ) : ?>
-				<div class="re-verify-public-result-state re-verify-public-result-state--invalid">
+				<div id="re-verify-result" class="re-verify-public-result-state re-verify-public-result-state--invalid">
 					<div class="re-verify-public-badge re-verify-public-badge--danger">
 						<span class="dashicons dashicons-dismiss"></span>
 						<span>Invalid Document</span>
@@ -189,7 +189,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<!-- State 5: Rate Limited -->
 			<?php elseif ( 'rate_limited' === $state ) : ?>
-				<div class="re-verify-public-result-state re-verify-public-result-state--rate-limited">
+				<div id="re-verify-result" class="re-verify-public-result-state re-verify-public-result-state--rate-limited">
 					<div class="re-verify-public-badge re-verify-public-badge--muted">
 						<span class="dashicons dashicons-lock"></span>
 						<span>Access Blocked</span>
@@ -209,7 +209,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 			<!-- State 6: Bot Caught (Fake loading spinner) -->
 			<?php elseif ( 'bot_caught' === $state ) : ?>
-				<div class="re-verify-public-bot-trap">
+				<div id="re-verify-result" class="re-verify-public-bot-trap">
 					<div class="re-verify-public-spinner"></div>
 					<p class="re-verify-public-spinner-text">Verifying security signature...</p>
 					<p class="re-verify-public-spinner-subtext">This process protects our database against brute-force query attacks.</p>
